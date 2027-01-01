@@ -23,6 +23,7 @@ namespace Pmad.GameMapStorage.Client.Tests.Integration;
 public sealed class AdminWebApplicationFactory : WebApplicationFactory<Program>
 {
     private readonly SqliteConnection _connection;
+    private readonly string _keysDirectory = Path.Combine(Path.GetTempPath(), $"GameMapStorageKeys_{Guid.NewGuid():N}");
 
     public FakePackageService PackageService { get; } = new();
     public FakePaperMapService PaperMapService { get; } = new();
@@ -67,9 +68,10 @@ public sealed class AdminWebApplicationFactory : WebApplicationFactory<Program>
             if (pmDescriptor != null) services.Remove(pmDescriptor);
             services.AddSingleton(typeof(IPaperMapService), PaperMapService);
 
-            // Override data protection to avoid issues with ephemeral keys in tests
+            // Override data protection to use an isolated per-factory directory (avoids scanning unrelated temp XML files)
+            Directory.CreateDirectory(_keysDirectory);
             services.AddDataProtection()
-                .PersistKeysToFileSystem(new DirectoryInfo(Path.GetTempPath()));
+                .PersistKeysToFileSystem(new DirectoryInfo(_keysDirectory));
         });
     }
 
@@ -79,6 +81,21 @@ public sealed class AdminWebApplicationFactory : WebApplicationFactory<Program>
         if (disposing)
         {
             _connection.Dispose();
+            if (Directory.Exists(_keysDirectory))
+            {
+                try
+                {
+                    Directory.Delete(_keysDirectory, recursive: true);
+                }
+                catch (IOException)
+                {
+                    // Best-effort cleanup of isolated temp key directory.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Best-effort cleanup of isolated temp key directory.
+                }
+            }
         }
     }
 
