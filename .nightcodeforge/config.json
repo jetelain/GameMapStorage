@@ -1,0 +1,11 @@
+{
+  "codeStack": "dotnet",
+  "buildCommand": "dotnet build --no-incremental",
+  "testCommand": "dotnet test --no-build",
+  "formatCommand": "dotnet format",
+  "buildTimeoutSeconds": 180,
+  "testTimeoutSeconds": 180,
+  "ignoreFormatFailures": true,
+  "ncfVersion": "1.0.0",
+  "baseBranch": "main"
+}

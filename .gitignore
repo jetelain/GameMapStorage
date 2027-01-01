@@ -402,3 +402,17 @@ FodyWeavers.xsd
 *.db-wal
 appsettings.Development.json
 launchSettings.json
+
+# >>> nightcodeforge (managed — do not edit between markers) >>>
+bin/
+obj/
+.vs/
+TestResults/
+*.trx
+docs/tasks/
+docs/transcripts/
+.nightcodeforge/transcripts/
+.nightcodeforge/worktrees/
+.nightcodeforge/logs/
+.nightcodeforge/audit-report.md
+# <<< nightcodeforge <<<
