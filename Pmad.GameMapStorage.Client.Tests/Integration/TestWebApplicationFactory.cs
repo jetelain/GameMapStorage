@@ -1,5 +1,6 @@
 using GameMapStorageWebSite;
 using GameMapStorageWebSite.Entities;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
@@ -17,6 +18,7 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 {
     // Kept open so the in-memory DB is not dropped between EF scopes.
     private readonly SqliteConnection _connection;
+    private readonly string _keysDirectory = Path.Combine(Path.GetTempPath(), $"GameMapStorageKeys_{Guid.NewGuid():N}");
 
     public TestWebApplicationFactory()
     {
@@ -40,6 +42,14 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<GameMapStorageContext>(options =>
                 options.UseSqlite(_connection));
+
+            // Override data protection to use an isolated per-factory directory (avoids /var/www/aspnet-keys and shared %TEMP%)
+            Directory.CreateDirectory(_keysDirectory);
+            services.AddDataProtection()
+                .PersistKeysToFileSystem(new DirectoryInfo(_keysDirectory));
+
+            // Ensure TestServer 8.x response PipeWriter supports UnflushedBytes when rolled forward onto .NET 9+
+            services.AddSingleton<IStartupFilter, TestServerNet10CompatStartupFilter>();
         });
     }
 
@@ -49,6 +59,21 @@ public sealed class TestWebApplicationFactory : WebApplicationFactory<Program>
         if (disposing)
         {
             _connection.Dispose();
+            if (Directory.Exists(_keysDirectory))
+            {
+                try
+                {
+                    Directory.Delete(_keysDirectory, recursive: true);
+                }
+                catch (IOException)
+                {
+                    // Best-effort cleanup of isolated temp key directory.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Best-effort cleanup of isolated temp key directory.
+                }
+            }
         }
     }
 

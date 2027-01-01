@@ -72,6 +72,9 @@ public sealed class AdminWebApplicationFactory : WebApplicationFactory<Program>
             Directory.CreateDirectory(_keysDirectory);
             services.AddDataProtection()
                 .PersistKeysToFileSystem(new DirectoryInfo(_keysDirectory));
+
+            // Ensure TestServer 8.x response PipeWriter supports UnflushedBytes when rolled forward onto .NET 9+
+            services.AddSingleton<IStartupFilter, TestServerNet10CompatStartupFilter>();
         });
     }
 
